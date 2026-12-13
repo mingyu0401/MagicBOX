@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">MagicBOX</string>
+    <string name="module_description">MagicOS 11 专属的 LSPosed 模块：重启后保持 USB 调试状态</string>
+
+    <string name="theme_mode_system">跟随系统</string>
+    <string name="theme_key_color_blue">蓝色</string>
+    <string name="theme_key_color_green">绿色</string>
+    <string name="theme_key_color_purple">紫色</string>
+    <string name="theme_key_color_red">红色</string>
+    <string name="theme_key_color_orange">橙色</string>
+    <string name="theme_key_color_yellow">黄色</string>
+    <string name="bottom_bar_expand">展开导航栏</string>
+
+    <string name="tab_home">主页</string>
+    <string name="tab_features">功能</string>
+    <string name="tab_about">关于</string>
+
+    <string name="home_hero_version">版本 %1$s</string>
+    <string name="home_status_title">运行状态</string>
+    <string name="home_status_lsposed">LSPosed 框架</string>
+    <string name="home_status_scope">系统作用域</string>
+    <string name="home_status_adb">当前 USB 调试</string>
+    <string name="home_status_keep">重启后保持</string>
+    <string name="home_connected">已连接</string>
+    <string name="home_disconnected">未连接</string>
+    <string name="home_granted">已授权</string>
+    <string name="home_not_granted">未授权</string>
+    <string name="home_adb_on">已开启</string>
+    <string name="home_adb_off">已关闭</string>
+    <string name="home_on">开启</string>
+    <string name="home_off">关闭</string>
+    <string name="home_tip">开启功能后，重启手机将恢复重启前的 USB 调试状态：重启前是开启就保持开启，重启前是关闭就保持关闭。需要先在 LSPosed 中启用本模块并勾选「系统」作用域。</string>
+
+    <string name="features_usb_section">USB 调试</string>
+    <string name="features_keep_title">重启后保持 USB 调试状态</string>
+    <string name="features_keep_summary">重启后恢复重启前的开/关状态，而不是固定关闭</string>
+    <string name="features_lsposed_section">LSPosed</string>
+    <string name="features_scope_title">系统作用域</string>
+    <string name="features_scope_summary">模块需要注入 system_server 才能恢复 USB 调试状态</string>
+    <string name="features_scope_request">授权</string>
+    <string name="features_scope_granted">已授权</string>
+    <string name="features_scope_hint">若无法自动授权，请打开 LSPosed 管理器，在「模块」中启用 MagicBOX 并勾选「系统」。</string>
+
+    <string name="about_author">作者</string>
+    <string name="about_author_value">明雨</string>
+    <string name="about_github">GitHub</string>
+    <string name="about_credits_section">致谢</string>
+    <string name="about_ui_credit_title">ONextBox</string>
+    <string name="about_ui_credit_summary">本模块的界面设计来自 ONextBox（GPL-3.0），在此致谢。</string>
+    <string name="about_license">开源许可</string>
+    <string name="about_license_value">GPL-3.0</string>
+    <string name="about_version">版本</string>
+</resources>
