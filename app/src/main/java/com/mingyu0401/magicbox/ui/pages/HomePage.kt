@@ -43,7 +43,12 @@ import io.github.suqi8.coui.kmp.theme.COUITheme
 @Composable
 fun HomePage(
     keepAdb: Boolean,
+    keepWireless: Boolean,
+    keepRecent: Boolean,
+    doubleTapLock: Boolean,
     adbEnabled: Boolean,
+    wirelessEnabled: Boolean,
+    wirelessPort: Int,
     onKeepAdbChange: (Boolean) -> Unit,
     bottomPadding: Dp,
 ) {
@@ -72,14 +77,47 @@ fun HomePage(
             )
             SettingsDivider()
             StatusRow(
+                title = stringResource(R.string.home_status_scope_systemui),
+                value = if (framework.hasSystemUiScope) stringResource(R.string.home_granted)
+                else stringResource(R.string.home_not_granted),
+            )
+            SettingsDivider()
+            StatusRow(
                 title = stringResource(R.string.home_status_adb),
                 value = if (adbEnabled) stringResource(R.string.home_adb_on)
                 else stringResource(R.string.home_adb_off),
             )
             SettingsDivider()
             StatusRow(
+                title = stringResource(R.string.home_status_wireless),
+                value = if (wirelessEnabled) stringResource(R.string.home_adb_on)
+                else stringResource(R.string.home_adb_off),
+            )
+            SettingsDivider()
+            StatusRow(
+                title = stringResource(R.string.home_status_wireless_port),
+                value = if (wirelessPort > 0) wirelessPort.toString()
+                else stringResource(R.string.home_port_none),
+            )
+            SettingsDivider()
+            StatusRow(
                 title = stringResource(R.string.home_status_keep),
                 value = if (keepAdb) stringResource(R.string.home_on) else stringResource(R.string.home_off),
+            )
+            SettingsDivider()
+            StatusRow(
+                title = stringResource(R.string.home_status_keep_wireless),
+                value = if (keepWireless) stringResource(R.string.home_on) else stringResource(R.string.home_off),
+            )
+            SettingsDivider()
+            StatusRow(
+                title = stringResource(R.string.home_status_keep_recent),
+                value = if (keepRecent) stringResource(R.string.home_on) else stringResource(R.string.home_off),
+            )
+            SettingsDivider()
+            StatusRow(
+                title = stringResource(R.string.home_status_double_tap_lock),
+                value = if (doubleTapLock) stringResource(R.string.home_on) else stringResource(R.string.home_off),
             )
         }
         SettingsGroup {

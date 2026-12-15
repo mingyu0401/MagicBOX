@@ -15,8 +15,8 @@ android {
         applicationId = "com.mingyu0401.magicbox"
         minSdk = 35
         targetSdk = 36
-        versionCode = 2
-        versionName = "1.0.1"
+        versionCode = 9
+        versionName = "1.1.6"
         ndk {
             abiFilters += listOf("arm64-v8a")
         }

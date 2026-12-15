@@ -20,7 +20,11 @@ object ModulePrefs : XposedServiceHelper.OnServiceListener {
     private const val PREFS_NAME = "magicbox"
     private const val GROUP = "magicbox"
     const val KEY_KEEP_ADB = "keep_adb_after_reboot"
+    const val KEY_KEEP_WIRELESS = "keep_wireless_adb"
+    const val KEY_KEEP_RECENT = "keep_recent_current_app"
+    const val KEY_DOUBLE_TAP_LOCK = "double_tap_status_bar_lock"
     const val SYSTEM_SCOPE = "system"
+    const val SYSTEMUI_SCOPE = "com.android.systemui"
 
     data class FrameworkState(
         val connected: Boolean = false,
@@ -29,6 +33,7 @@ object ModulePrefs : XposedServiceHelper.OnServiceListener {
         val scopes: Set<String> = emptySet(),
     ) {
         val hasSystemScope: Boolean get() = SYSTEM_SCOPE in scopes
+        val hasSystemUiScope: Boolean get() = SYSTEMUI_SCOPE in scopes
     }
 
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -58,6 +63,30 @@ object ModulePrefs : XposedServiceHelper.OnServiceListener {
         sync()
     }
 
+    fun keepWirelessEnabled(context: Context): Boolean =
+        preferences(context).getBoolean(KEY_KEEP_WIRELESS, true)
+
+    fun setKeepWirelessEnabled(context: Context, enabled: Boolean) {
+        preferences(context).edit().putBoolean(KEY_KEEP_WIRELESS, enabled).apply()
+        sync()
+    }
+
+    fun keepRecentCurrentApp(context: Context): Boolean =
+        preferences(context).getBoolean(KEY_KEEP_RECENT, true)
+
+    fun setKeepRecentCurrentApp(context: Context, enabled: Boolean) {
+        preferences(context).edit().putBoolean(KEY_KEEP_RECENT, enabled).apply()
+        sync()
+    }
+
+    fun doubleTapLockEnabled(context: Context): Boolean =
+        preferences(context).getBoolean(KEY_DOUBLE_TAP_LOCK, true)
+
+    fun setDoubleTapLockEnabled(context: Context, enabled: Boolean) {
+        preferences(context).edit().putBoolean(KEY_DOUBLE_TAP_LOCK, enabled).apply()
+        sync()
+    }
+
     fun sync() {
         val target = remote ?: return
         val context = appContext ?: return
@@ -65,17 +94,25 @@ object ModulePrefs : XposedServiceHelper.OnServiceListener {
         runCatching {
             target.edit()
                 .putBoolean(KEY_KEEP_ADB, local.getBoolean(KEY_KEEP_ADB, true))
+                .putBoolean(KEY_KEEP_WIRELESS, local.getBoolean(KEY_KEEP_WIRELESS, true))
+                .putBoolean(KEY_KEEP_RECENT, local.getBoolean(KEY_KEEP_RECENT, true))
+                .putBoolean(KEY_DOUBLE_TAP_LOCK, local.getBoolean(KEY_DOUBLE_TAP_LOCK, true))
                 .commit()
             Log.i(TAG, "remote preferences published")
         }.onFailure { Log.w(TAG, "publish failed", it) }
     }
 
     /** Asks LSPosed to add the system_server scope; the user confirms in the manager. */
-    fun requestSystemScope(): Boolean {
+    fun requestSystemScope(): Boolean = requestScope(SYSTEM_SCOPE)
+
+    /** Asks LSPosed to add the SystemUI scope; the user confirms in the manager. */
+    fun requestSystemUiScope(): Boolean = requestScope(SYSTEMUI_SCOPE)
+
+    private fun requestScope(scope: String): Boolean {
         val bound = service ?: return false
         return runCatching {
-            if (SYSTEM_SCOPE in bound.scope.toSet()) return true
-            bound.requestScope(listOf(SYSTEM_SCOPE), object : XposedService.OnScopeEventListener {
+            if (scope in bound.scope.toSet()) return true
+            bound.requestScope(listOf(scope), object : XposedService.OnScopeEventListener {
                 override fun onScopeRequestApproved(approved: List<String>) = refresh(bound)
                 override fun onScopeRequestFailed(message: String) {
                     Log.w(TAG, "scope request failed: $message")

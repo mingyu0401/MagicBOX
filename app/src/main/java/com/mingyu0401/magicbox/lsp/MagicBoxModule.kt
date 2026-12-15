@@ -11,11 +11,24 @@ class MagicBoxModule : XposedModule() {
     }
 
     override fun onSystemServerStarting(param: XposedModuleInterface.SystemServerStartingParam) {
+        FeatureFlags.install(this)
         runCatching { AdbKeepHook.install(this, param.classLoader) }
-            .onFailure { Log.e(TAG, "system_server hooks failed", it) }
+            .onFailure { Log.e(TAG, "usb debugging hooks failed", it) }
+        runCatching { AdbWirelessHook.install(this, param.classLoader) }
+            .onFailure { Log.e(TAG, "wireless debugging hooks failed", it) }
+        runCatching { RecentKeepHook.install(this, param.classLoader) }
+            .onFailure { Log.e(TAG, "recents hooks failed", it) }
+    }
+
+    override fun onPackageReady(param: XposedModuleInterface.PackageReadyParam) {
+        if (param.packageName != SYSTEMUI_PACKAGE) return
+        FeatureFlags.install(this)
+        runCatching { StatusBarDoubleTapLockHook.install(this, param.classLoader) }
+            .onFailure { Log.e(TAG, "status bar hooks failed", it) }
     }
 
     private companion object {
         const val TAG = "MagicBOX"
+        const val SYSTEMUI_PACKAGE = "com.android.systemui"
     }
 }

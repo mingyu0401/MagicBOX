@@ -27,8 +27,15 @@ import com.mingyu0401.magicbox.ui.settings.SettingsToggleRow
 @Composable
 fun FeaturesPage(
     keepAdb: Boolean,
+    keepWireless: Boolean,
+    keepRecent: Boolean,
+    doubleTapLock: Boolean,
     onKeepAdbChange: (Boolean) -> Unit,
+    onKeepWirelessChange: (Boolean) -> Unit,
+    onKeepRecentChange: (Boolean) -> Unit,
+    onDoubleTapLockChange: (Boolean) -> Unit,
     onRequestScope: () -> Unit,
+    onRequestSystemUiScope: () -> Unit,
     bottomPadding: Dp,
 ) {
     val framework by ModulePrefs.state.collectAsState()
@@ -50,6 +57,36 @@ fun FeaturesPage(
             )
         }
 
+        SettingsSection(stringResource(R.string.features_wireless_section))
+        SettingsGroup {
+            SettingsToggleRow(
+                title = stringResource(R.string.features_keep_wireless_title),
+                summary = stringResource(R.string.features_keep_wireless_summary),
+                checked = keepWireless,
+                onCheckedChange = onKeepWirelessChange,
+            )
+        }
+
+        SettingsSection(stringResource(R.string.features_recents_section))
+        SettingsGroup {
+            SettingsToggleRow(
+                title = stringResource(R.string.features_keep_recent_title),
+                summary = stringResource(R.string.features_keep_recent_summary),
+                checked = keepRecent,
+                onCheckedChange = onKeepRecentChange,
+            )
+        }
+
+        SettingsSection(stringResource(R.string.features_statusbar_section))
+        SettingsGroup {
+            SettingsToggleRow(
+                title = stringResource(R.string.features_double_tap_lock_title),
+                summary = stringResource(R.string.features_double_tap_lock_summary),
+                checked = doubleTapLock,
+                onCheckedChange = onDoubleTapLockChange,
+            )
+        }
+
         SettingsSection(stringResource(R.string.features_lsposed_section))
         SettingsGroup {
             SettingsCardRow(
@@ -59,6 +96,15 @@ fun FeaturesPage(
                 else stringResource(R.string.features_scope_request),
                 showArrow = !framework.hasSystemScope,
                 onClick = if (framework.hasSystemScope) null else onRequestScope,
+            )
+            SettingsDivider()
+            SettingsCardRow(
+                title = stringResource(R.string.features_scope_systemui_title),
+                summary = stringResource(R.string.features_scope_systemui_summary),
+                trailing = if (framework.hasSystemUiScope) stringResource(R.string.features_scope_granted)
+                else stringResource(R.string.features_scope_request),
+                showArrow = !framework.hasSystemUiScope,
+                onClick = if (framework.hasSystemUiScope) null else onRequestSystemUiScope,
             )
             SettingsDivider()
             SettingsCardRow(

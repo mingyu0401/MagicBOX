@@ -24,8 +24,6 @@ import java.lang.reflect.Field
  */
 internal object AdbKeepHook {
     private const val TAG = "MagicBOX-Adb"
-    private const val GROUP = "magicbox"
-    private const val KEY_KEEP = "keep_adb_after_reboot"
     private const val STATE_PREFS = "magicbox_system"
     private const val STATE_KEY = "adb_last_enabled"
     private const val ADB_ENABLED = "adb_enabled"
@@ -33,13 +31,13 @@ internal object AdbKeepHook {
 
     private val mainHandler = Handler(Looper.getMainLooper())
 
-    @Volatile private var module: XposedModule? = null
-
     /** AdbService's own boot write must not be mistaken for a user toggle. */
     @Volatile private var allowRecordAt = Long.MAX_VALUE
 
+    /** One cancellable re-apply after boot; cancelled when the feature is switched off. */
+    private var reapply: Runnable? = null
+
     fun install(module: XposedModule, classLoader: ClassLoader) {
-        this.module = module
         val adbService = Class.forName("com.android.server.adb.AdbService", false, classLoader)
         val systemReady = adbService.getDeclaredMethod("systemReady")
         module.hook(systemReady).intercept(XposedInterface.Hooker { chain ->
@@ -68,10 +66,14 @@ internal object AdbKeepHook {
         val lastEnabled = state.getBoolean(STATE_KEY, false)
         restore(context, lastEnabled)
         allowRecordAt = SystemClock.elapsedRealtime() + 120_000L
-        // OEM services may re-apply their own policy after boot; enforce again once things settle.
-        mainHandler.postDelayed({
-            runCatching { if (featureEnabled()) restore(context, lastEnabled) }
-        }, 20_000L)
+        // OEM services may re-apply their own policy after boot; enforce once more, cancellable.
+        reapply?.let { mainHandler.removeCallbacks(it) }
+        val task = Runnable {
+            reapply = null
+            runCatching { if (FeatureFlags.keepUsbDebugging) restore(context, lastEnabled) }
+        }
+        reapply = task
+        mainHandler.postDelayed(task, 20_000L)
     }
 
     private fun restore(context: Context, adbEnabled: Boolean) {
@@ -118,9 +120,7 @@ internal object AdbKeepHook {
         }.onFailure { Log.w(TAG, "adb observer unavailable", it) }
     }
 
-    private fun featureEnabled(): Boolean =
-        runCatching { module?.getRemotePreferences(GROUP)?.getBoolean(KEY_KEEP, true) }
-            .getOrNull() ?: true
+    private fun featureEnabled(): Boolean = FeatureFlags.keepUsbDebugging
 
     private fun addUsbFunction(function: String) {
         val current = systemProperty(USB_CONFIG, "")
