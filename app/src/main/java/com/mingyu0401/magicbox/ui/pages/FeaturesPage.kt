@@ -39,6 +39,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -58,6 +61,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mingyu0401.magicbox.R
+import com.mingyu0401.magicbox.ui.FeatureLaunchOrigin
 import com.mingyu0401.magicbox.ui.common.ColorOs17ConfirmDialog
 import com.mingyu0401.magicbox.ui.common.ColorOsRefreshIconButton
 import com.mingyu0401.magicbox.ui.common.ColorOsSearchSurface
@@ -88,7 +92,7 @@ enum class FeatureApp(val titleRes: Int, val iconPackages: List<String>) {
 @Composable
 fun FeaturesPage(
     bottomPadding: Dp,
-    onOpen: (FeatureApp) -> Unit,
+    onOpen: (FeatureApp, FeatureLaunchOrigin?) -> Unit,
 ) {
     val searchState = rememberTextFieldState()
     val searchQuery = searchState.text.toString()
@@ -185,7 +189,7 @@ private fun RestartScopeOption(title: String, checked: Boolean, onCheckedChange:
 }
 
 @Composable
-private fun FeatureLauncherGrid(entries: List<FeatureApp>, onOpen: (FeatureApp) -> Unit) {
+private fun FeatureLauncherGrid(entries: List<FeatureApp>, onOpen: (FeatureApp, FeatureLaunchOrigin?) -> Unit) {
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxWidth()
@@ -214,7 +218,7 @@ private fun FeatureLauncherGrid(entries: List<FeatureApp>, onOpen: (FeatureApp) 
 @Composable
 private fun FeatureLauncherItem(
     entry: FeatureApp,
-    onOpen: (FeatureApp) -> Unit,
+    onOpen: (FeatureApp, FeatureLaunchOrigin?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
@@ -224,6 +228,8 @@ private fun FeatureLauncherItem(
         animationSpec = tween(durationMillis = 200, easing = FastOutSlowInEasing),
         label = "featureLauncherPress",
     )
+    var hitBounds by remember { mutableStateOf(Rect.Zero) }
+    var iconBounds by remember { mutableStateOf(Rect.Zero) }
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = modifier
@@ -232,14 +238,35 @@ private fun FeatureLauncherItem(
                 scaleX = pressScale
                 scaleY = pressScale
             }
+            .onGloballyPositioned { hitBounds = it.boundsInWindow() }
             .colorOsScrollEntrance(key = entry)
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
-            ) { onOpen(entry) }
+            ) {
+                val origin = FeatureLaunchOrigin(
+                    left = iconBounds.left,
+                    top = iconBounds.top,
+                    width = iconBounds.width,
+                    height = iconBounds.height,
+                    restingLeft = iconBounds.left,
+                    restingTop = iconBounds.top,
+                    restingWidth = iconBounds.width,
+                    restingHeight = iconBounds.height,
+                    hitLeft = hitBounds.left,
+                    hitTop = hitBounds.top,
+                    hitWidth = hitBounds.width,
+                    hitHeight = hitBounds.height,
+                    pressScale = pressScale,
+                )
+                onOpen(entry, origin)
+            }
             .padding(horizontal = 4.dp, vertical = 4.dp),
     ) {
-        FeatureIcon(packageName = entry.iconPackages.firstOrNull().orEmpty())
+        FeatureIcon(
+            packageName = entry.iconPackages.firstOrNull().orEmpty(),
+            modifier = Modifier.onGloballyPositioned { iconBounds = it.boundsInWindow() },
+        )
         Text(
             text = stringResource(entry.titleRes),
             color = COUITheme.colorScheme.onSurface,
@@ -259,6 +286,7 @@ internal fun FeatureIcon(
     containerSize: Dp = 62.dp,
     appIconSize: Dp = 54.dp,
     cornerRadius: Dp = 16.dp,
+    modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current.applicationContext
     val icon by produceState<ImageBitmap?>(initialValue = null, packageName) {
@@ -266,7 +294,7 @@ internal fun FeatureIcon(
     }
     Box(
         contentAlignment = Alignment.Center,
-        modifier = Modifier.size(containerSize),
+        modifier = modifier.size(containerSize),
     ) {
         if (icon != null) {
             Image(
@@ -387,7 +415,7 @@ private val featureSearchEntries = listOf(
 )
 
 @Composable
-private fun FeatureSearchResults(query: String, onOpen: (FeatureApp) -> Unit) {
+private fun FeatureSearchResults(query: String, onOpen: (FeatureApp, FeatureLaunchOrigin?) -> Unit) {
     val results = featureSearchEntries.filter {
         stringResource(it.titleRes).contains(query.trim(), ignoreCase = true)
     }
@@ -406,7 +434,7 @@ private fun FeatureSearchResults(query: String, onOpen: (FeatureApp) -> Unit) {
                     title = stringResource(entry.titleRes),
                     summary = stringResource(entry.app.titleRes),
                     showArrow = true,
-                    onClick = { onOpen(entry.app) },
+                    onClick = { onOpen(entry.app, null) },
                     hasDividerAbove = index > 0,
                     hasDividerBelow = index < results.lastIndex,
                 )

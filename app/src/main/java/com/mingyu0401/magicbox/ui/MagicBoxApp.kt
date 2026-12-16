@@ -3,14 +3,10 @@ package com.mingyu0401.magicbox.ui
 import android.content.Context
 import android.provider.Settings
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.EaseInOut
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.layout.Box
@@ -32,7 +28,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.core.view.WindowCompat
@@ -55,6 +54,7 @@ import com.mingyu0401.magicbox.ui.pages.HomePage
 import io.github.suqi8.coui.kmp.basic.LocalCouiCardShape
 import io.github.suqi8.coui.kmp.basic.NavigationItem
 import io.github.suqi8.coui.kmp.theme.COUITheme
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 
@@ -89,6 +89,14 @@ private fun MagicBoxRoot() {
     val context = LocalContext.current
     val background = COUITheme.colorScheme.background
     var featureApp by remember { mutableStateOf<FeatureApp?>(null) }
+    var featureAnimation by remember { mutableStateOf<FeatureLaunchAnimation?>(null) }
+    var featureOrigin by remember { mutableStateOf<FeatureLaunchOrigin?>(null) }
+    var viewportBounds by remember { mutableStateOf(Rect.Zero) }
+    val workspaceScale = remember { Animatable(0f) }
+    val workspaceAlpha = remember { Animatable(0f) }
+    val workspaceBlur = remember { Animatable(0f) }
+    val scope = rememberCoroutineScope()
+
     var keepAdb by remember { mutableStateOf(ModulePrefs.keepAdbEnabled(context)) }
     var keepAdbOn by remember { mutableStateOf(ModulePrefs.keepAdbOn(context)) }
     var keepWireless by remember { mutableStateOf(ModulePrefs.keepWirelessEnabled(context)) }
@@ -128,59 +136,230 @@ private fun MagicBoxRoot() {
 
     val bottomPadding = BottomBarHostHeight
 
-    AnimatedContent(
-        targetState = featureApp,
-        transitionSpec = {
-            if (targetState != null) {
-                (fadeIn(tween(220)) + scaleIn(tween(260), initialScale = 0.92f)) togetherWith
-                    (fadeOut(tween(150)))
-            } else {
-                (fadeIn(tween(200)) + scaleIn(tween(240), initialScale = 0.98f)) togetherWith
-                    (fadeOut(tween(180)) + scaleOut(tween(220), targetScale = 0.92f))
+    fun openFeature(app: FeatureApp, origin: FeatureLaunchOrigin?) {
+        if (featureApp != null) return
+        featureApp = app
+        featureOrigin = origin
+        if (origin == null) return
+        val session = FeatureLaunchSession(mode = app, origin = origin)
+        val motion = FeatureLaunchMotion(
+            initialGeometry = 0f,
+            alphaDirection = FeatureLaunchDirection.Opening,
+            useReturnOrigin = false,
+        )
+        featureAnimation = FeatureLaunchAnimation(
+            session = session,
+            direction = FeatureLaunchDirection.Opening,
+            motion = motion,
+        )
+    }
+
+    fun closeFeature() {
+        val app = featureApp ?: return
+        if (featureAnimation != null) return
+        val origin = featureOrigin ?: run {
+            featureApp = null
+            return
+        }
+        val session = FeatureLaunchSession(mode = app, origin = origin)
+        featureAnimation = FeatureLaunchAnimation(
+            session = session,
+            direction = FeatureLaunchDirection.Closing,
+            motion = FeatureLaunchMotion(
+                initialGeometry = 1f,
+                alphaDirection = FeatureLaunchDirection.Closing,
+                useReturnOrigin = true,
+            ),
+        )
+    }
+
+    LaunchedEffect(featureAnimation) {
+        val animation = featureAnimation ?: return@LaunchedEffect
+        val opening = animation.direction == FeatureLaunchDirection.Opening
+        val target = if (opening) 1f else 0f
+        val workspaceStiffness = if (opening) C17_OPEN_WORKSPACE_STIFFNESS else C17_CLOSE_WORKSPACE_STIFFNESS
+        val workspaceDamping = if (opening) C17_OPEN_WORKSPACE_DAMPING else C17_CLOSE_WORKSPACE_DAMPING
+        val blurStiffness = if (opening) C17_OPEN_BLUR_STIFFNESS else C17_CLOSE_BLUR_STIFFNESS
+        val blurDamping = if (opening) C17_OPEN_BLUR_DAMPING else C17_CLOSE_BLUR_DAMPING
+        coroutineScope {
+            val scaleJob = launch {
+                workspaceScale.animateTo(
+                    targetValue = target,
+                    animationSpec = spring(
+                        dampingRatio = workspaceDamping,
+                        stiffness = workspaceStiffness,
+                        visibilityThreshold = 0.001f,
+                    ),
+                )
             }
-        },
-        label = "magicbox_feature_page",
-    ) { app ->
-        if (app != null) {
-            BackHandler { featureApp = null }
-            FeatureAppPage(
-                app = app,
-                bottomPadding = bottomPadding,
-                onBack = { featureApp = null },
-                keepAdb = keepAdb,
-                keepAdbOn = keepAdbOn,
-                keepWireless = keepWireless,
-                keepRecent = keepRecent,
-                returnToCurrentApp = returnToCurrentApp,
-                doubleTapLock = doubleTapLock,
-                usbDefaultMode = usbDefaultMode,
-                onKeepAdbChange = { keepAdb = it; ModulePrefs.setKeepAdbEnabled(context, it) },
-                onKeepAdbOnChange = { keepAdbOn = it; ModulePrefs.setKeepAdbOn(context, it) },
-                onKeepWirelessChange = { keepWireless = it; ModulePrefs.setKeepWirelessEnabled(context, it) },
-                onKeepRecentChange = { keepRecent = it; ModulePrefs.setKeepRecentCurrentApp(context, it) },
-                onReturnToCurrentAppChange = { returnToCurrentApp = it; ModulePrefs.setReturnToCurrentAppEnabled(context, it) },
-                onDoubleTapLockChange = { doubleTapLock = it; ModulePrefs.setDoubleTapLockEnabled(context, it) },
-                onUsbDefaultModeChange = { usbDefaultMode = it; ModulePrefs.setUsbDefaultMode(context, it) },
-            )
-        } else {
+            val alphaJob = launch {
+                workspaceAlpha.animateTo(
+                    targetValue = target,
+                    animationSpec = spring(
+                        dampingRatio = workspaceDamping,
+                        stiffness = workspaceStiffness,
+                        visibilityThreshold = 0.001f,
+                    ),
+                )
+            }
+            val blurJob = launch {
+                workspaceBlur.animateTo(
+                    targetValue = target,
+                    animationSpec = spring(
+                        dampingRatio = blurDamping,
+                        stiffness = blurStiffness,
+                        visibilityThreshold = 0.001f,
+                    ),
+                )
+            }
+            try {
+                animateFeatureLaunchMotion(
+                    motion = animation.motion,
+                    targetValue = target,
+                    initialVelocity = animation.initialVelocity,
+                    geometryStiffness = if (opening) C17_OPEN_GEOMETRY_STIFFNESS else C17_CLOSE_GEOMETRY_STIFFNESS,
+                    geometryDamping = if (opening) C17_OPEN_GEOMETRY_DAMPING else C17_CLOSE_GEOMETRY_DAMPING,
+                    radiusStiffness = if (opening) C17_OPEN_RADIUS_STIFFNESS else C17_CLOSE_RADIUS_STIFFNESS,
+                    radiusDamping = if (opening) C17_OPEN_RADIUS_DAMPING else C17_CLOSE_RADIUS_DAMPING,
+                )
+            } finally {
+                scaleJob.cancel()
+                alphaJob.cancel()
+                blurJob.cancel()
+            }
+        }
+        if (featureAnimation === animation) {
+            featureAnimation = null
+            if (!opening) featureApp = null
+        }
+    }
+
+    BackHandler(enabled = featureApp != null) {
+        if (featureAnimation == null) closeFeature()
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(background)
+            .onGloballyPositioned { viewportBounds = it.boundsInWindow() },
+    ) {
+        C17StableBaseSceneLayer(
+            transformActive = featureAnimation != null,
+            workspaceScaleProgress = { workspaceScale.value },
+            workspaceAlphaProgress = { workspaceAlpha.value },
+            workspaceBlurProgress = { workspaceBlur.value },
+        ) {
             MainTabsContent(
-                background = background,
                 bottomPadding = bottomPadding,
                 refreshKey = refreshKey,
                 onRefreshKeyChange = { refreshKey = it },
-                onOpenFeatureApp = { featureApp = it },
+                onOpenFeatureApp = { app, origin -> openFeature(app, origin) },
             )
+        }
+
+        val animation = featureAnimation
+        if (featureApp != null) {
+            if (animation != null) {
+                C17FeatureWindowLayer(
+                    session = animation.session,
+                    direction = animation.direction,
+                    motion = animation.motion,
+                    viewportBounds = viewportBounds,
+                    surface = FeatureWindowSurface.Both,
+                ) {
+                    FeatureAppPageContent(
+                        app = featureApp!!,
+                        bottomPadding = bottomPadding,
+                        onBack = { closeFeature() },
+                        keepAdb = keepAdb,
+                        keepAdbOn = keepAdbOn,
+                        keepWireless = keepWireless,
+                        keepRecent = keepRecent,
+                        returnToCurrentApp = returnToCurrentApp,
+                        doubleTapLock = doubleTapLock,
+                        usbDefaultMode = usbDefaultMode,
+                        onKeepAdbChange = { keepAdb = it; ModulePrefs.setKeepAdbEnabled(context, it) },
+                        onKeepAdbOnChange = { keepAdbOn = it; ModulePrefs.setKeepAdbOn(context, it) },
+                        onKeepWirelessChange = { keepWireless = it; ModulePrefs.setKeepWirelessEnabled(context, it) },
+                        onKeepRecentChange = { keepRecent = it; ModulePrefs.setKeepRecentCurrentApp(context, it) },
+                        onReturnToCurrentAppChange = { returnToCurrentApp = it; ModulePrefs.setReturnToCurrentAppEnabled(context, it) },
+                        onDoubleTapLockChange = { doubleTapLock = it; ModulePrefs.setDoubleTapLockEnabled(context, it) },
+                        onUsbDefaultModeChange = { usbDefaultMode = it; ModulePrefs.setUsbDefaultMode(context, it) },
+                    )
+                }
+            } else {
+                FeatureAppPageContent(
+                    app = featureApp!!,
+                    bottomPadding = bottomPadding,
+                    onBack = { closeFeature() },
+                    keepAdb = keepAdb,
+                    keepAdbOn = keepAdbOn,
+                    keepWireless = keepWireless,
+                    keepRecent = keepRecent,
+                    returnToCurrentApp = returnToCurrentApp,
+                    doubleTapLock = doubleTapLock,
+                    usbDefaultMode = usbDefaultMode,
+                    onKeepAdbChange = { keepAdb = it; ModulePrefs.setKeepAdbEnabled(context, it) },
+                    onKeepAdbOnChange = { keepAdbOn = it; ModulePrefs.setKeepAdbOn(context, it) },
+                    onKeepWirelessChange = { keepWireless = it; ModulePrefs.setKeepWirelessEnabled(context, it) },
+                    onKeepRecentChange = { keepRecent = it; ModulePrefs.setKeepRecentCurrentApp(context, it) },
+                    onReturnToCurrentAppChange = { returnToCurrentApp = it; ModulePrefs.setReturnToCurrentAppEnabled(context, it) },
+                    onDoubleTapLockChange = { doubleTapLock = it; ModulePrefs.setDoubleTapLockEnabled(context, it) },
+                    onUsbDefaultModeChange = { usbDefaultMode = it; ModulePrefs.setUsbDefaultMode(context, it) },
+                )
+            }
         }
     }
 }
 
 @Composable
+private fun FeatureAppPageContent(
+    app: FeatureApp,
+    bottomPadding: androidx.compose.ui.unit.Dp,
+    onBack: () -> Unit,
+    keepAdb: Boolean,
+    keepAdbOn: Boolean,
+    keepWireless: Boolean,
+    keepRecent: Boolean,
+    returnToCurrentApp: Boolean,
+    doubleTapLock: Boolean,
+    usbDefaultMode: Int,
+    onKeepAdbChange: (Boolean) -> Unit,
+    onKeepAdbOnChange: (Boolean) -> Unit,
+    onKeepWirelessChange: (Boolean) -> Unit,
+    onKeepRecentChange: (Boolean) -> Unit,
+    onReturnToCurrentAppChange: (Boolean) -> Unit,
+    onDoubleTapLockChange: (Boolean) -> Unit,
+    onUsbDefaultModeChange: (Int) -> Unit,
+) {
+    FeatureAppPage(
+        app = app,
+        bottomPadding = bottomPadding,
+        onBack = onBack,
+        keepAdb = keepAdb,
+        keepAdbOn = keepAdbOn,
+        keepWireless = keepWireless,
+        keepRecent = keepRecent,
+        returnToCurrentApp = returnToCurrentApp,
+        doubleTapLock = doubleTapLock,
+        usbDefaultMode = usbDefaultMode,
+        onKeepAdbChange = onKeepAdbChange,
+        onKeepAdbOnChange = onKeepAdbOnChange,
+        onKeepWirelessChange = onKeepWirelessChange,
+        onKeepRecentChange = onKeepRecentChange,
+        onReturnToCurrentAppChange = onReturnToCurrentAppChange,
+        onDoubleTapLockChange = onDoubleTapLockChange,
+        onUsbDefaultModeChange = onUsbDefaultModeChange,
+    )
+}
+
+@Composable
 private fun MainTabsContent(
-    background: androidx.compose.ui.graphics.Color,
     bottomPadding: androidx.compose.ui.unit.Dp,
     refreshKey: Int,
     onRefreshKeyChange: (Int) -> Unit,
-    onOpenFeatureApp: (FeatureApp) -> Unit,
+    onOpenFeatureApp: (FeatureApp, FeatureLaunchOrigin?) -> Unit,
 ) {
     val pagerState = rememberPagerState(initialPage = MainTab.Home.ordinal) { MainTab.entries.size }
     val scope = rememberCoroutineScope()
@@ -191,9 +370,7 @@ private fun MainTabsContent(
     }
 
     Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(background),
+        modifier = Modifier.fillMaxSize().background(COUITheme.colorScheme.background),
     ) {
         HorizontalPager(
             state = pagerState,
