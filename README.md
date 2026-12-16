@@ -2,6 +2,8 @@
 
 MagicOS 11 专用的 LSPosed 模块：调试保活、最近任务、USB 与状态栏增强。
 
+[下载最新版本](https://github.com/mingyu0401/MagicBOX/releases/latest)
+
 ## 功能
 
 - **USB 调试状态始终保持**：始终保持 USB 调试开启或关闭，可在子选项中选择保持开启/关闭
@@ -20,7 +22,7 @@ MagicOS 11 专用的 LSPosed 模块：调试保活、最近任务、USB 与状�
 
 ## 环境
 
-- MagicOS 11（Android 17）
+- 仅在 荣耀WIN平板（HES-W00）/ MagicOS 11.0.0.125（Android 17）测试通过
 - LSPosed 2.2.2+ / libxposed API 102
 - arm64-v8a
 

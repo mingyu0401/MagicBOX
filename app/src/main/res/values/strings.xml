@@ -79,6 +79,8 @@
     <string name="features_scope_granted">已授权</string>
     <string name="features_scope_hint">若无法自动授权，请打开 LSPosed 管理器，在「模块」中启用 MagicBOX 并勾选「系统」和「系统界面」。</string>
 
+    <string name="about_device">适配设备</string>
+    <string name="about_device_value">仅在 荣耀WIN平板（HES-W00）/ MagicOS 11.0.0.125（Android 17）测试通过</string>
     <string name="about_author">作者</string>
     <string name="about_author_value">明雨</string>
     <string name="about_github">GitHub</string>

@@ -4,10 +4,34 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+    <!-- top face of the magic box -->
+    <path
+        android:fillColor="#33FFFFFF"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="3.5"
+        android:strokeLineJoin="round"
+        android:pathData="M48,31L75,44.5L48,58L21,44.5Z" />
+    <!-- left face -->
+    <path
+        android:fillColor="#1FFFFFFF"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="3.5"
+        android:strokeLineJoin="round"
+        android:pathData="M21,44.5L48,58L48,84L21,70.5Z" />
+    <!-- right face -->
+    <path
+        android:fillColor="#47FFFFFF"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="3.5"
+        android:strokeLineJoin="round"
+        android:pathData="M75,44.5L48,58L48,84L75,70.5Z" />
+    <!-- main sparkle -->
+    <path
+        android:fillColor="#FFFFE08A"
+        android:pathData="M80,13C81.6,23.5 84.5,26.4 95,28C84.5,29.6 81.6,32.5 80,43C78.4,32.5 75.5,29.6 65,28C75.5,26.4 78.4,23.5 80,13Z" />
+    <!-- small sparkle -->
     <path
         android:fillColor="#FFFFFFFF"
-        android:pathData="M38,34h8l4,14l4,-14h8l-7,22v18h-6v-18z" />
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M60,34h8l4,12l4,-12h8l-8,20l8,20h-8l-4,-12l-4,12h-8l8,-20z" />
+        android:fillAlpha="0.9"
+        android:pathData="M27,20C27.8,24.2 29.3,25.7 33.5,26.5C29.3,27.3 27.8,28.8 27,33C26.2,28.8 24.7,27.3 20.5,26.5C24.7,25.7 26.2,24.2 27,20Z" />
 </vector>

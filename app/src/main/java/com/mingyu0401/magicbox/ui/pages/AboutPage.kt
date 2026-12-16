@@ -35,6 +35,11 @@ fun AboutPage(bottomPadding: Dp) {
         SettingsSection(stringResource(R.string.tab_about))
         SettingsGroup {
             SettingsCardRow(
+                title = stringResource(R.string.about_device),
+                summary = stringResource(R.string.about_device_value),
+            )
+            SettingsDivider()
+            SettingsCardRow(
                 title = stringResource(R.string.about_author),
                 summary = stringResource(R.string.about_author_value),
             )
