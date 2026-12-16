@@ -73,12 +73,15 @@ private fun MagicBoxRoot() {
     val background = COUITheme.colorScheme.background
     var tab by remember { mutableStateOf(Tab.Home) }
     var keepAdb by remember { mutableStateOf(ModulePrefs.keepAdbEnabled(context)) }
+    var keepAdbOn by remember { mutableStateOf(ModulePrefs.keepAdbOn(context)) }
     var keepWireless by remember { mutableStateOf(ModulePrefs.keepWirelessEnabled(context)) }
     var keepRecent by remember { mutableStateOf(ModulePrefs.keepRecentCurrentApp(context)) }
+    var returnToCurrentApp by remember { mutableStateOf(ModulePrefs.returnToCurrentAppEnabled(context)) }
     var doubleTapLock by remember { mutableStateOf(ModulePrefs.doubleTapLockEnabled(context)) }
+    var usbDefaultMode by remember { mutableIntStateOf(ModulePrefs.usbDefaultMode(context)) }
     var adbEnabled by remember { mutableStateOf(readAdbEnabled(context)) }
     var wirelessEnabled by remember { mutableStateOf(readWirelessEnabled(context)) }
-    var wirelessPort by remember { mutableStateOf(readWirelessPort()) }
+    var wirelessPort by remember { mutableStateOf(readWirelessPort(context)) }
     var refreshKey by remember { mutableIntStateOf(0) }
 
     val lifecycleOwner = context as? LifecycleOwner
@@ -88,11 +91,14 @@ private fun MagicBoxRoot() {
             if (event == Lifecycle.Event.ON_RESUME) {
                 adbEnabled = readAdbEnabled(context)
                 wirelessEnabled = readWirelessEnabled(context)
-                wirelessPort = readWirelessPort()
+                wirelessPort = readWirelessPort(context)
                 keepAdb = ModulePrefs.keepAdbEnabled(context)
+                keepAdbOn = ModulePrefs.keepAdbOn(context)
                 keepWireless = ModulePrefs.keepWirelessEnabled(context)
                 keepRecent = ModulePrefs.keepRecentCurrentApp(context)
+                returnToCurrentApp = ModulePrefs.returnToCurrentAppEnabled(context)
                 doubleTapLock = ModulePrefs.doubleTapLockEnabled(context)
+                usbDefaultMode = ModulePrefs.usbDefaultMode(context)
                 ModulePrefs.sync()
             }
         }
@@ -102,12 +108,16 @@ private fun MagicBoxRoot() {
     LaunchedEffect(refreshKey) {
         adbEnabled = readAdbEnabled(context)
         wirelessEnabled = readWirelessEnabled(context)
-        wirelessPort = readWirelessPort()
+        wirelessPort = readWirelessPort(context)
     }
 
     val onKeepAdbChange: (Boolean) -> Unit = {
         keepAdb = it
         ModulePrefs.setKeepAdbEnabled(context, it)
+    }
+    val onKeepAdbOnChange: (Boolean) -> Unit = {
+        keepAdbOn = it
+        ModulePrefs.setKeepAdbOn(context, it)
     }
     val onKeepWirelessChange: (Boolean) -> Unit = {
         keepWireless = it
@@ -117,9 +127,17 @@ private fun MagicBoxRoot() {
         keepRecent = it
         ModulePrefs.setKeepRecentCurrentApp(context, it)
     }
+    val onReturnToCurrentAppChange: (Boolean) -> Unit = {
+        returnToCurrentApp = it
+        ModulePrefs.setReturnToCurrentAppEnabled(context, it)
+    }
     val onDoubleTapLockChange: (Boolean) -> Unit = {
         doubleTapLock = it
         ModulePrefs.setDoubleTapLockEnabled(context, it)
+    }
+    val onUsbDefaultModeChange: (Int) -> Unit = {
+        usbDefaultMode = it
+        ModulePrefs.setUsbDefaultMode(context, it)
     }
     val bottomPadding = BottomBarHostHeight
 
@@ -131,6 +149,7 @@ private fun MagicBoxRoot() {
         when (tab) {
             Tab.Home -> HomePage(
                 keepAdb = keepAdb,
+                keepAdbOn = keepAdbOn,
                 keepWireless = keepWireless,
                 keepRecent = keepRecent,
                 doubleTapLock = doubleTapLock,
@@ -138,19 +157,27 @@ private fun MagicBoxRoot() {
                 wirelessEnabled = wirelessEnabled,
                 wirelessPort = wirelessPort,
                 onKeepAdbChange = onKeepAdbChange,
+                onKeepAdbOnChange = onKeepAdbOnChange,
                 bottomPadding = bottomPadding,
             )
             Tab.Features -> FeaturesPage(
                 keepAdb = keepAdb,
+                keepAdbOn = keepAdbOn,
                 keepWireless = keepWireless,
                 keepRecent = keepRecent,
+                returnToCurrentApp = returnToCurrentApp,
                 doubleTapLock = doubleTapLock,
+                usbDefaultMode = usbDefaultMode,
                 onKeepAdbChange = onKeepAdbChange,
+                onKeepAdbOnChange = onKeepAdbOnChange,
                 onKeepWirelessChange = onKeepWirelessChange,
                 onKeepRecentChange = onKeepRecentChange,
+                onReturnToCurrentAppChange = onReturnToCurrentAppChange,
                 onDoubleTapLockChange = onDoubleTapLockChange,
+                onUsbDefaultModeChange = onUsbDefaultModeChange,
                 onRequestScope = { ModulePrefs.requestSystemScope() },
                 onRequestSystemUiScope = { ModulePrefs.requestSystemUiScope() },
+                onRequestLauncherScope = { ModulePrefs.requestLauncherScope() },
                 bottomPadding = bottomPadding,
             )
             Tab.About -> AboutPage(bottomPadding = bottomPadding)
@@ -190,10 +217,17 @@ private fun readWirelessEnabled(context: Context): Boolean = runCatching {
     Settings.Global.getInt(context.contentResolver, "adb_wifi_enabled", 0) == 1
 }.getOrDefault(false)
 
-/** Reads the TLS port adbd published, or -1 when it is not currently allocated. */
-private fun readWirelessPort(): Int = runCatching {
-    val type = Class.forName("android.os.SystemProperties")
-    val value = type.getMethod("get", String::class.java, String::class.java)
-        .invoke(null, "service.adb.tls.port", "-1") as String
-    value.toIntOrNull() ?: -1
-}.getOrDefault(-1)
+/** Reads the wireless debugging port shared by the system hook, or -1 when unavailable. */
+private fun readWirelessPort(context: Context): Int {
+    if (!readWirelessEnabled(context)) return -1
+    val shared = runCatching {
+        Settings.Secure.getInt(context.contentResolver, "magicbox_adb_wifi_port", -1)
+    }.getOrDefault(-1)
+    if (shared > 0) return shared
+    return runCatching {
+        val type = Class.forName("android.os.SystemProperties")
+        val value = type.getMethod("get", String::class.java, String::class.java)
+            .invoke(null, "service.adb.tls.port", "-1") as String
+        value.toIntOrNull() ?: -1
+    }.getOrDefault(-1)
+}

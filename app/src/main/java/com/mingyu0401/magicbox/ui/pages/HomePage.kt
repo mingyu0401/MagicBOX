@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.sp
 import com.mingyu0401.magicbox.R
 import com.mingyu0401.magicbox.data.ModulePrefs
 import com.mingyu0401.magicbox.ui.common.AppUiTokens
+import com.mingyu0401.magicbox.ui.common.SystemRestartButtons
 import com.mingyu0401.magicbox.ui.common.rememberAppVersionName
 import com.mingyu0401.magicbox.ui.settings.SettingsDivider
 import com.mingyu0401.magicbox.ui.settings.SettingsGroup
@@ -43,6 +44,7 @@ import io.github.suqi8.coui.kmp.theme.COUITheme
 @Composable
 fun HomePage(
     keepAdb: Boolean,
+    keepAdbOn: Boolean,
     keepWireless: Boolean,
     keepRecent: Boolean,
     doubleTapLock: Boolean,
@@ -50,6 +52,7 @@ fun HomePage(
     wirelessEnabled: Boolean,
     wirelessPort: Int,
     onKeepAdbChange: (Boolean) -> Unit,
+    onKeepAdbOnChange: (Boolean) -> Unit,
     bottomPadding: Dp,
 ) {
     val framework by ModulePrefs.state.collectAsState()
@@ -57,13 +60,19 @@ fun HomePage(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .windowInsetsPadding(WindowInsets.statusBars)
-            .padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = bottomPadding + 16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+            .windowInsetsPadding(WindowInsets.statusBars),
     ) {
-        HeroCard(version)
-        SettingsSection(stringResource(R.string.home_status_title))
+        SystemRestartButtons(modifier = Modifier.padding(start = 16.dp, top = 8.dp, end = 16.dp))
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+                .padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = bottomPadding + 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            HeroCard(version)
+            SettingsSection(stringResource(R.string.home_status_title))
         SettingsGroup {
             StatusRow(
                 title = stringResource(R.string.home_status_lsposed),
@@ -102,7 +111,11 @@ fun HomePage(
             SettingsDivider()
             StatusRow(
                 title = stringResource(R.string.home_status_keep),
-                value = if (keepAdb) stringResource(R.string.home_on) else stringResource(R.string.home_off),
+                value = when {
+                    !keepAdb -> stringResource(R.string.home_off)
+                    keepAdbOn -> stringResource(R.string.home_keep_adb_on)
+                    else -> stringResource(R.string.home_keep_adb_off)
+                },
             )
             SettingsDivider()
             StatusRow(
@@ -127,6 +140,15 @@ fun HomePage(
                 checked = keepAdb,
                 onCheckedChange = onKeepAdbChange,
             )
+            if (keepAdb) {
+                SettingsDivider()
+                SettingsToggleRow(
+                    title = stringResource(R.string.features_keep_usb_state_title),
+                    summary = stringResource(R.string.features_keep_usb_state_summary),
+                    checked = keepAdbOn,
+                    onCheckedChange = onKeepAdbOnChange,
+                )
+            }
         }
         Card(
             modifier = Modifier.fillMaxWidth(),
@@ -140,6 +162,7 @@ fun HomePage(
                 color = COUITheme.colorScheme.onSurfaceVariantSummary,
                 lineHeight = 20.sp,
             )
+        }
         }
     }
 }

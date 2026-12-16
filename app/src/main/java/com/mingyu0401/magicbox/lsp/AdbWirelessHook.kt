@@ -36,13 +36,18 @@ internal object AdbWirelessHook {
     private const val ADB_WIFI_ENABLED = "adb_wifi_enabled"
     private const val TLS_ENABLE_PROP = "persist.adb.tls_server.enable"
     private const val TLS_PORT_PROP = "service.adb.tls.port"
+    private const val PORT_SETTING_KEY = "magicbox_adb_wifi_port"
     private const val MAX_PORT = 65535
 
     /** Cached once per boot; the class layout does not change at runtime. */
     private var portGetter: java.lang.reflect.Method? = null
     private var debuggingManagerField: Field? = null
+    private var debuggingSetEnabled: java.lang.reflect.Method? = null
+    private var debuggingWifiEnabledField: Field? = null
+    private var serviceWifiEnabledField: Field? = null
 
     private const val BOOT_SETTLE_MS = 15_000L
+    private const val PUBLISH_DELAY_MS = 4_000L
     private const val SETTLE_MS = 6_000L
     private const val NETWORK_SETTLE_MS = 4_000L
     private const val TOGGLE_GAP_MS = 1_000L
@@ -73,6 +78,10 @@ internal object AdbWirelessHook {
     private var healCount = 0
 
     fun install(module: XposedModule, classLoader: ClassLoader) {
+        if (!FeatureFlags.keepWirelessDebugging) {
+            Log.i(TAG, "feature disabled; hook not installed")
+            return
+        }
         val adbService = Class.forName("com.android.server.adb.AdbService", false, classLoader)
         val systemReady = adbService.getDeclaredMethod("systemReady")
         module.hook(systemReady).intercept(XposedInterface.Hooker { chain ->
@@ -95,9 +104,13 @@ internal object AdbWirelessHook {
             return
         }
         ensureEnabled(context)
+        ensureFrameworkWirelessEnabled(context, service)
         registerWatchers(context)
         // adbd needs a moment after boot; healing that early would fight the normal startup.
-        schedule(BOOT_SETTLE_MS) { verify(context) }
+        schedule(PUBLISH_DELAY_MS) {
+            publishReportedPort()
+            schedule(BOOT_SETTLE_MS - PUBLISH_DELAY_MS) { verify(context) }
+        }
     }
 
     /** Turns the switch on through the framework's own path so the port gets allocated. */
@@ -106,6 +119,28 @@ internal object AdbWirelessHook {
         setProperty(TLS_ENABLE_PROP, "1")
         writeSwitch(context, 1)
         Log.i(TAG, "wireless debugging was off; turned it on")
+    }
+
+    /**
+     * After a framework-only restart AdbService has mIsAdbWifiEnabled=true again, but its
+     * bootCompleted() phase may never run, so AdbDebuggingManager never starts the TLS service and
+     * its port stays 0 (the switch is on while the UI shows no port). Drive the same call
+     * AdbService.bootCompleted() makes for the Wi-Fi transport.
+     */
+    private fun ensureFrameworkWirelessEnabled(context: Context, service: Any) {
+        if (Settings.Global.getInt(context.contentResolver, ADB_WIFI_ENABLED, 0) != 1) return
+        val manager = debuggingManagerField?.get(service) ?: return
+        val serviceWifi = runCatching { serviceWifiEnabledField?.getBoolean(service) }.getOrNull() ?: return
+        if (!serviceWifi) return
+        val managerWifi = runCatching {
+            debuggingWifiEnabledField?.getBoolean(manager) == true
+        }.getOrDefault(false)
+        if (managerWifi) return
+        val setEnabled = debuggingSetEnabled ?: return
+        runCatching {
+            setEnabled.invoke(manager, true, 1.toByte())
+            Log.i(TAG, "framework wireless debugging manager enabled after systemReady")
+        }.onFailure { Log.w(TAG, "unable to start framework wireless debugging", it) }
     }
 
     private fun registerWatchers(context: Context) {
@@ -171,6 +206,7 @@ internal object AdbWirelessHook {
         }
         if (portAlive()) {
             healCount = 0
+            publishReportedPort()
             return
         }
         if (healCount >= MAX_HEALS) {
@@ -198,6 +234,7 @@ internal object AdbWirelessHook {
             schedule(HEAL_WINDOW_MS) {
                 if (!FeatureFlags.keepWirelessDebugging) return@schedule
                 if (portAlive()) {
+                    publishReportedPort()
                     Log.i(TAG, "port restored after ${SystemClock.elapsedRealtime() - startedAt}ms")
                     return@schedule
                 }
@@ -208,6 +245,7 @@ internal object AdbWirelessHook {
                     schedule(SETTLE_MS) {
                         if (portAlive()) {
                             healCount = 0
+                            publishReportedPort()
                             Log.i(TAG, "adbd restarted and the port is back")
                         } else {
                             Log.w(TAG, "adbd restarted but no port is listening yet")
@@ -218,14 +256,50 @@ internal object AdbWirelessHook {
         }
     }
 
-    /** Resolves the two reflective handles once, so checks never walk the class hierarchy. */
+    /** Resolves the reflective handles once, so checks never walk the class hierarchy. */
     private fun cacheAccessors(service: Any) {
-        runCatching {
-            debuggingManagerField = service.javaClass.getDeclaredField("mDebuggingManager")
-                .apply { isAccessible = true }
-            portGetter = Class.forName("com.android.server.adb.AdbDebuggingManager")
-                .getMethod("getAdbWirelessPort")
-        }.onFailure { Log.w(TAG, "wireless port accessor unavailable", it) }
+        // The running service is HwAdbService (services-magic.jar), which inherits the fields and
+        // methods defined on AdbService, so always walk the superclass chain.
+        serviceWifiEnabledField = findField(service.javaClass, "mIsAdbWifiEnabled")?.apply { isAccessible = true }
+        debuggingManagerField = findField(service.javaClass, "mDebuggingManager")?.apply { isAccessible = true }
+        val manager = runCatching { debuggingManagerField?.get(service) }.getOrNull()
+        if (manager != null) {
+            val managerClass = manager.javaClass
+            portGetter = findMethod(managerClass, "getAdbWirelessPort")
+            debuggingSetEnabled = findMethod(
+                managerClass, "setAdbEnabled",
+                java.lang.Boolean.TYPE, java.lang.Byte.TYPE,
+            )
+            debuggingWifiEnabledField = findField(managerClass, "mAdbWifiEnabled")?.apply { isAccessible = true }
+        }
+        if (debuggingManagerField == null || portGetter == null || serviceWifiEnabledField == null) {
+            Log.w(TAG, "wireless port accessor unavailable")
+        }
+    }
+
+    private fun findField(type: Class<*>, name: String): Field? {
+        var current: Class<*>? = type
+        while (current != null) {
+            runCatching {
+                val field = current.getDeclaredField(name)
+                return field
+            }
+            current = current.superclass
+        }
+        return null
+    }
+
+    private fun findMethod(type: Class<*>, name: String, vararg params: Class<*>): java.lang.reflect.Method? {
+        var current: Class<*>? = type
+        while (current != null) {
+            runCatching {
+                val method = current.getDeclaredMethod(name, *params)
+                method.isAccessible = true
+                return method
+            }
+            current = current.superclass
+        }
+        return null
     }
 
     /**
@@ -241,7 +315,7 @@ internal object AdbWirelessHook {
         return isListening(port)
     }
 
-    /** The port the framework publishes to the wireless debugging UI. */
+    /** The port the framework publishes to the wireless debugging UI; -1 when not allocated. */
     private fun reportedPort(): Int {
         val service = serviceRef
         val managerField = debuggingManagerField
@@ -250,7 +324,20 @@ internal object AdbWirelessHook {
             val port = runCatching { getter.invoke(managerField.get(service)) as Int }.getOrDefault(-1)
             if (port in 1..MAX_PORT) return port
         }
-        return getIntProperty(TLS_PORT_PROP, -1)
+        return -1
+    }
+
+    /** Shares the framework's port through a settings key the companion app can read. */
+    private fun publishReportedPort() {
+        if (!FeatureFlags.keepWirelessDebugging) return
+        val port = reportedPort()
+        if (port !in 1..MAX_PORT) return
+        val context = appContext ?: return
+        runCatching {
+            val resolver = context.contentResolver
+            if (Settings.Secure.getInt(resolver, PORT_SETTING_KEY, -1) == port) return
+            Settings.Secure.putInt(resolver, PORT_SETTING_KEY, port)
+        }.onFailure { Log.w(TAG, "publish wireless port failed", it) }
     }
 
     /** Looks for a LISTEN entry on [port] in the kernel's TCP tables. */
