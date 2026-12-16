@@ -4,6 +4,9 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.net.Uri
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -20,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -33,6 +37,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mingyu0401.magicbox.R
+import com.mingyu0401.magicbox.data.ConfigBackup
+import com.mingyu0401.magicbox.data.LogExport
 import com.mingyu0401.magicbox.ui.common.AppIcons
 import com.mingyu0401.magicbox.ui.common.MagicBoxLogo
 import com.mingyu0401.magicbox.ui.common.rememberAppVersionName
@@ -44,6 +50,7 @@ import io.github.suqi8.coui.kmp.basic.Icon
 import io.github.suqi8.coui.kmp.basic.Text
 import io.github.suqi8.coui.kmp.theme.COUITheme
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 private const val GITHUB_REPOSITORY_URL = "https://github.com/mingyu0401/MagicBOX"
@@ -51,9 +58,48 @@ private const val ONEXTBOX_REPOSITORY_URL = "https://github.com/MiToverG422/ONex
 private const val COOLAPK_PROFILE_URL = "https://www.coolapk.com/u/3856524"
 
 @Composable
-fun AboutPage(bottomPadding: Dp) {
+fun AboutPage(bottomPadding: Dp, onConfigImported: () -> Unit = {}) {
     val context = LocalContext.current
     val version = rememberAppVersionName()
+    val scope = rememberCoroutineScope()
+    val logSuccess = stringResource(R.string.about_log_export_success)
+    val logFailed = stringResource(R.string.about_log_export_failed)
+    val configExportSuccess = stringResource(R.string.about_config_export_success)
+    val configExportFailed = stringResource(R.string.about_config_export_failed)
+    val configImportSuccess = stringResource(R.string.about_config_import_success)
+    val configImportFailed = stringResource(R.string.about_config_import_failed)
+
+    val logExportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("text/plain"),
+    ) { uri ->
+        if (uri != null) scope.launch {
+            val result = withContext(Dispatchers.IO) { runCatching { LogExport.exportToUri(context, uri) } }
+            val message = if (result.isSuccess) logSuccess else "$logFailed: ${result.exceptionOrNull()?.message.orEmpty()}"
+            Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+        }
+    }
+    val configExportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument(ConfigBackup.MIME_TYPE),
+    ) { uri ->
+        if (uri != null) scope.launch {
+            val result = withContext(Dispatchers.IO) { runCatching { ConfigBackup.exportToUri(context, uri) } }
+            val message = if (result.isSuccess) configExportSuccess else "$configExportFailed: ${result.exceptionOrNull()?.message.orEmpty()}"
+            Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+        }
+    }
+    val configImportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri != null) scope.launch {
+            val result = withContext(Dispatchers.IO) { runCatching { ConfigBackup.importFromUri(context, uri) } }
+            if (result.isSuccess) {
+                onConfigImported()
+                Toast.makeText(context, configImportSuccess, Toast.LENGTH_SHORT).show()
+            } else {
+                Toast.makeText(context, "$configImportFailed: ${result.exceptionOrNull()?.message.orEmpty()}", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
 
     SettingsPageSurface(
         title = stringResource(R.string.tab_about),
@@ -80,6 +126,28 @@ fun AboutPage(bottomPadding: Dp) {
             SettingsCardRow(
                 title = stringResource(R.string.about_license),
                 summary = stringResource(R.string.about_license_value),
+            )
+        }
+        SettingsGroup {
+            SettingsCardRow(
+                title = stringResource(R.string.about_log_export_title),
+                summary = stringResource(R.string.about_log_export_summary),
+                showArrow = true,
+                onClick = { logExportLauncher.launch(LogExport.defaultFileName()) },
+            )
+            SettingsDivider()
+            SettingsCardRow(
+                title = stringResource(R.string.about_config_export_title),
+                summary = stringResource(R.string.about_config_export_summary),
+                showArrow = true,
+                onClick = { configExportLauncher.launch(ConfigBackup.defaultFileName()) },
+            )
+            SettingsDivider()
+            SettingsCardRow(
+                title = stringResource(R.string.about_config_import_title),
+                summary = stringResource(R.string.about_config_import_summary),
+                showArrow = true,
+                onClick = { configImportLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) },
             )
         }
         SettingsGroup {

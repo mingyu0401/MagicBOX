@@ -82,7 +82,7 @@
     <string name="about_device">适配设备</string>
     <string name="about_device_value">仅在 荣耀WIN平板（HES-W00）/ MagicOS 11.0.0.125（Android 17）测试通过</string>
     <string name="about_author">作者</string>
-    <string name="about_author_value">明雨MY</string>
+    <string name="about_author_value">明雨MY\n点击打开酷安主页</string>
     <string name="about_github">GitHub</string>
     <string name="about_credits_section">致谢</string>
     <string name="about_ui_credit_title">ONextBox</string>
@@ -96,7 +96,7 @@
     <string name="about_build_type_release">Release</string>
 
     <string name="home_support_notice_title">系统支持范围公告</string>
-    <string name="home_support_notice_summary">MagicBOX 仅在 荣耀WIN平板（HES-W00）· MagicOS 11（Android 17）测试通过，其它系统版本可能无法正常工作。</string>
+    <string name="home_support_notice_summary">仅 荣耀WIN平板（HES-W00）· MagicOS 11（Android 17）测试通过，其他机型未实测，可带上日志提交 Issue。</string>
     <string name="home_support_notice_dismiss">关闭且不再显示</string>
     <string name="home_status_lsp">LSPosed 状态</string>
     <string name="home_info_region">国家 / 地区</string>
@@ -142,4 +142,16 @@
     <string name="restart_dialog_cancel">取消</string>
     <string name="restart_option_systemui">系统界面</string>
     <string name="restart_option_launcher">系统桌面</string>
+    <string name="about_log_export_title">日志导出</string>
+    <string name="about_log_export_summary">导出运行日志，提交 Issue 时附上</string>
+    <string name="about_config_export_title">配置导出</string>
+    <string name="about_config_export_summary">将当前配置保存为 JSON 文件</string>
+    <string name="about_config_import_title">配置导入</string>
+    <string name="about_config_import_summary">从 JSON 文件恢复配置</string>
+    <string name="about_log_export_success">日志已导出</string>
+    <string name="about_log_export_failed">日志导出失败</string>
+    <string name="about_config_export_success">配置已导出</string>
+    <string name="about_config_export_failed">配置导出失败</string>
+    <string name="about_config_import_success">配置已导入</string>
+    <string name="about_config_import_failed">配置导入失败</string>
 </resources>

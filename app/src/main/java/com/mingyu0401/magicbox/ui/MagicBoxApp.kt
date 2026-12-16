@@ -382,7 +382,10 @@ private fun MainTabsContent(
                     bottomPadding = bottomPadding,
                     onOpen = onOpenFeatureApp,
                 )
-                MainTab.About -> AboutPage(bottomPadding = bottomPadding)
+                MainTab.About -> AboutPage(
+                    bottomPadding = bottomPadding,
+                    onConfigImported = { onRefreshKeyChange(refreshKey + 1) },
+                )
             }
         }
 
