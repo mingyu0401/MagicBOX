@@ -23,8 +23,8 @@ android {
         applicationId = "com.mingyu0401.magicbox"
         minSdk = 35
         targetSdk = 36
-        versionCode = 18
-        versionName = "1.1.15"
+        versionCode = 19
+        versionName = "1.1.16"
         ndk {
             abiFilters += listOf("arm64-v8a")
         }
@@ -44,7 +44,9 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = if (keystorePropertiesFile.exists()) {
                 signingConfigs.getByName("release")
             } else {
@@ -81,6 +83,7 @@ dependencies {
     implementation(libs.androidx.dynamicanimation)
     implementation(project(":coui-ui"))
     implementation(project(":coui-preference"))
+    implementation(project(":coui-icons"))
 
     compileOnly(libs.libxposed.api)
     implementation(libs.libxposed.service)

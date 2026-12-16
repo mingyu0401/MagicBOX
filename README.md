@@ -28,8 +28,8 @@ MagicOS 11 专用的 LSPosed 模块：调试保活、最近任务、USB 与状�
 
 ## 致谢
 
-界面设计来自 [ONextBox](https://github.com/MiToverG422/ONextBox)（GPL-3.0）。
+界面与动效设计来自 [ONextBox](https://github.com/MiToverG422/ONextBox)（GPL-3.0）。
 
 ## 许可
 
-GPL-3.0
+AGPL-3.0

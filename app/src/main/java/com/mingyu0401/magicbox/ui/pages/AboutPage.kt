@@ -1,57 +1,80 @@
 package com.mingyu0401.magicbox.ui.pages
 
+import android.content.Context
+import android.content.Intent
+import android.graphics.Bitmap
+import android.net.Uri
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.mingyu0401.magicbox.R
+import com.mingyu0401.magicbox.ui.common.AppIcons
+import com.mingyu0401.magicbox.ui.common.MagicBoxLogo
 import com.mingyu0401.magicbox.ui.common.rememberAppVersionName
 import com.mingyu0401.magicbox.ui.settings.SettingsCardRow
 import com.mingyu0401.magicbox.ui.settings.SettingsDivider
 import com.mingyu0401.magicbox.ui.settings.SettingsGroup
-import com.mingyu0401.magicbox.ui.settings.SettingsSection
+import com.mingyu0401.magicbox.ui.settings.SettingsPageSurface
+import io.github.suqi8.coui.kmp.basic.Icon
+import io.github.suqi8.coui.kmp.basic.Text
+import io.github.suqi8.coui.kmp.theme.COUITheme
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+private const val GITHUB_REPOSITORY_URL = "https://github.com/mingyu0401/MagicBOX"
+private const val ONEXTBOX_REPOSITORY_URL = "https://github.com/MiToverG422/ONextBox"
+private const val COOLAPK_PROFILE_URL = "https://www.coolapk.com/u/3856524"
 
 @Composable
 fun AboutPage(bottomPadding: Dp) {
+    val context = LocalContext.current
     val version = rememberAppVersionName()
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .windowInsetsPadding(WindowInsets.statusBars)
-            .padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = bottomPadding + 16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+
+    SettingsPageSurface(
+        title = stringResource(R.string.tab_about),
+        bottomContentPadding = bottomPadding,
+        modifier = Modifier.fillMaxSize(),
     ) {
-        SettingsSection(stringResource(R.string.tab_about))
+        AboutAppCard(version)
         SettingsGroup {
             SettingsCardRow(
-                title = stringResource(R.string.about_device),
-                summary = stringResource(R.string.about_device_value),
+                title = stringResource(R.string.about_github),
+                summary = stringResource(R.string.about_github_summary),
+                showArrow = true,
+                onClick = { openUrl(context, GITHUB_REPOSITORY_URL) },
+                leadingContent = { AboutVectorIcon(AppIcons.GitRepositoryC17) },
             )
             SettingsDivider()
             SettingsCardRow(
                 title = stringResource(R.string.about_author),
                 summary = stringResource(R.string.about_author_value),
-            )
-            SettingsDivider()
-            SettingsCardRow(
-                title = stringResource(R.string.about_github),
-                summary = "github.com/mingyu0401",
-            )
-            SettingsDivider()
-            SettingsCardRow(
-                title = stringResource(R.string.about_version),
-                summary = version,
+                showArrow = true,
+                onClick = { openCoolapkProfile(context) },
             )
             SettingsDivider()
             SettingsCardRow(
@@ -59,13 +82,128 @@ fun AboutPage(bottomPadding: Dp) {
                 summary = stringResource(R.string.about_license_value),
             )
         }
-
-        SettingsSection(stringResource(R.string.about_credits_section))
         SettingsGroup {
             SettingsCardRow(
                 title = stringResource(R.string.about_ui_credit_title),
                 summary = stringResource(R.string.about_ui_credit_summary),
+                showArrow = true,
+                onClick = { openUrl(context, ONEXTBOX_REPOSITORY_URL) },
+                leadingContent = { AboutVectorIcon(AppIcons.AgreementsC17) },
             )
         }
     }
+}
+
+@Composable
+private fun AboutAppCard(version: String) {
+    SettingsGroup {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            AboutAppIcon()
+            Spacer(Modifier.height(8.dp))
+            MagicBoxLogo(
+                color = COUITheme.colorScheme.onSurface,
+                fontSize = 24.sp,
+                fontWeight = FontWeight.SemiBold,
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = stringResource(R.string.about_version_format, version),
+                style = COUITheme.textStyles.body2,
+                color = COUITheme.colorScheme.onSurfaceVariantSummary,
+                fontSize = 14.sp,
+            )
+            Spacer(Modifier.height(6.dp))
+            BuildTypeBadge()
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = stringResource(R.string.about_app_description),
+                style = COUITheme.textStyles.body1,
+                color = COUITheme.colorScheme.onSurfaceVariantSummary,
+                fontSize = 13.sp,
+                textAlign = TextAlign.Center,
+            )
+        }
+    }
+}
+
+@Composable
+private fun AboutAppIcon() {
+    val context = LocalContext.current
+    val icon by produceState<ImageBitmap?>(null, context) {
+        value = withContext(Dispatchers.IO) { loadAboutIcon(context) }
+    }
+    Box(
+        modifier = Modifier
+            .size(62.dp)
+            .clip(RoundedCornerShape(18.dp))
+            .background(COUITheme.colorScheme.onSurface.copy(alpha = 0.08f)),
+        contentAlignment = Alignment.Center,
+    ) {
+        val bitmap = icon
+        if (bitmap != null) {
+            Image(
+                bitmap = bitmap,
+                contentDescription = null,
+                modifier = Modifier.size(54.dp),
+            )
+        }
+    }
+}
+
+private fun loadAboutIcon(context: Context): ImageBitmap? = runCatching {
+    val drawable = context.packageManager.getApplicationIcon(context.packageName)
+    val size = (64f * context.resources.displayMetrics.density).toInt().coerceIn(128, 256)
+    val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+    val canvas = android.graphics.Canvas(bitmap)
+    drawable.setBounds(0, 0, canvas.width, canvas.height)
+    drawable.draw(canvas)
+    bitmap.asImageBitmap()
+}.getOrNull()
+
+@Composable
+private fun BuildTypeBadge() {
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(50))
+            .background(COUITheme.colorScheme.primary.copy(alpha = 0.14f))
+            .padding(horizontal = 7.dp, vertical = 2.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = stringResource(R.string.about_build_type_release),
+            style = COUITheme.textStyles.body1,
+            color = COUITheme.colorScheme.primary,
+            fontWeight = FontWeight.Bold,
+            fontSize = 10.sp,
+        )
+    }
+}
+
+@Composable
+private fun AboutVectorIcon(icon: androidx.compose.ui.graphics.vector.ImageVector) {
+    Icon(
+        imageVector = icon,
+        contentDescription = null,
+        tint = COUITheme.colorScheme.onSurface,
+        modifier = Modifier.size(22.dp),
+    )
+}
+
+private fun openUrl(context: Context, url: String) {
+    runCatching {
+        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+}
+
+private fun openCoolapkProfile(context: Context) {
+    val view = Intent(Intent.ACTION_VIEW, Uri.parse(COOLAPK_PROFILE_URL))
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    val inApp = Intent(view).setPackage("com.coolapk.market")
+    if (runCatching { context.startActivity(inApp); true }.getOrDefault(false)) return
+    runCatching { context.startActivity(view) }
 }

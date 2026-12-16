@@ -12,7 +12,7 @@
     <string name="theme_key_color_yellow">黄色</string>
     <string name="bottom_bar_expand">展开导航栏</string>
 
-    <string name="tab_home">主页</string>
+    <string name="tab_home">首页</string>
     <string name="tab_features">功能</string>
     <string name="tab_about">关于</string>
 
@@ -82,12 +82,64 @@
     <string name="about_device">适配设备</string>
     <string name="about_device_value">仅在 荣耀WIN平板（HES-W00）/ MagicOS 11.0.0.125（Android 17）测试通过</string>
     <string name="about_author">作者</string>
-    <string name="about_author_value">明雨</string>
+    <string name="about_author_value">明雨MY</string>
     <string name="about_github">GitHub</string>
     <string name="about_credits_section">致谢</string>
     <string name="about_ui_credit_title">ONextBox</string>
-    <string name="about_ui_credit_summary">本模块的界面设计来自 ONextBox（GPL-3.0），在此致谢。</string>
+    <string name="about_ui_credit_summary">本模块的界面与动效设计来自 ONextBox（GPL-3.0），在此致谢。</string>
     <string name="about_license">开源许可</string>
-    <string name="about_license_value">GPL-3.0</string>
+    <string name="about_license_value">AGPL-3.0</string>
     <string name="about_version">版本</string>
+    <string name="about_version_format">版本：%1$s</string>
+    <string name="about_github_summary">查看源码、版本发布与问题反馈</string>
+    <string name="about_app_description">MagicOS 11 专属的 LSPosed 模块</string>
+    <string name="about_build_type_release">Release</string>
+
+    <string name="home_support_notice_title">系统支持范围公告</string>
+    <string name="home_support_notice_summary">MagicBOX 仅在 荣耀WIN平板（HES-W00）· MagicOS 11（Android 17）测试通过，其它系统版本可能无法正常工作。</string>
+    <string name="home_support_notice_dismiss">关闭且不再显示</string>
+    <string name="home_status_lsp">LSPosed 状态</string>
+    <string name="home_info_region">国家 / 地区</string>
+    <string name="home_info_android_api">Android / API</string>
+    <string name="home_dash_android_api_format">Android %1$s / API %2$d</string>
+    <string name="home_info_device_model">设备型号</string>
+    <string name="home_info_system_version">系统版本</string>
+    <string name="home_info_system_architecture">系统架构</string>
+    <string name="home_info_system_fingerprint">系统指纹</string>
+    <string name="home_info_kernel_version">内核版本</string>
+    <string name="home_info_unknown">未知</string>
+    <string name="home_android_easter_egg">Android %1$d 彩蛋</string>
+    <string name="home_region_global">全球</string>
+    <string name="home_region_latam">拉丁美洲</string>
+    <string name="home_region_mea">中东与非洲</string>
+    <string name="home_region_europe">欧洲</string>
+
+    <string name="lsp_status_checking">正在检测…</string>
+    <string name="lsp_status_unknown">无法确认启用状态</string>
+    <string name="lsp_status_module_disabled">未在 LSPosed 启用模块</string>
+    <string name="lsp_status_waiting_connection">已启用，等待框架连接</string>
+    <string name="lsp_status_missing_scope">缺少推荐作用域</string>
+    <string name="lsp_status_waiting_restart">已启用，需要重启系统</string>
+    <string name="lsp_status_api_unsupported">框架 API 不兼容</string>
+    <string name="lsp_status_ready">已就绪</string>
+    <string name="lsp_missing_scopes_summary">在 LSPosed 勾选以下已安装应用，相关功能才能生效，不影响继续使用</string>
+    <string name="lsp_scope_system_title">系统框架</string>
+    <string name="lsp_missing_scopes_more">还有 %1$d 个作用域</string>
+    <string name="onboarding_open_lsposed">打开 LSPosed</string>
+    <string name="onboarding_lsposed_open_failed">无法打开 LSPosed 管理器，请手动打开并启用 MagicBOX 后返回</string>
+
+    <string name="feature_app_system_title">系统框架</string>
+    <string name="feature_app_systemui_title">系统界面</string>
+    <string name="feature_app_launcher_title">荣耀桌面</string>
+    <string name="feature_android_system_title">Android 系统</string>
+    <string name="feature_search_hint">搜索功能</string>
+    <string name="feature_search_results">搜索结果（%1$d）</string>
+    <string name="feature_search_empty">未找到相关功能</string>
+    <string name="feature_search_empty_summary">试试其他关键词</string>
+    <string name="restart_dialog_title">重启作用域</string>
+    <string name="restart_dialog_summary">选择要重启的作用域</string>
+    <string name="restart_dialog_confirm">重启</string>
+    <string name="restart_dialog_cancel">取消</string>
+    <string name="restart_option_systemui">系统界面</string>
+    <string name="restart_option_launcher">系统桌面</string>
 </resources>
