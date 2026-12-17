@@ -1,4 +1,4 @@
-package com.mingyu0401.magicbox.lsp
+﻿package com.mingyu0401.magicbox.lsp
 
 import android.content.SharedPreferences
 import android.util.Log
@@ -24,17 +24,17 @@ internal object FeatureFlags {
     const val KEY_RESTART_LAUNCHER = "restart_launcher_request"
     const val KEY_RESTART_SYSTEMUI = "restart_systemui_request"
 
-    @Volatile var keepUsbDebugging: Boolean = true
+    @Volatile var keepUsbDebugging: Boolean = false
         private set
-    @Volatile var keepUsbOn: Boolean = true
+    @Volatile var keepUsbOn: Boolean = false
         private set
-    @Volatile var keepWirelessDebugging: Boolean = true
+    @Volatile var keepWirelessDebugging: Boolean = false
         private set
-    @Volatile var keepRecentCurrentApp: Boolean = true
+    @Volatile var keepRecentCurrentApp: Boolean = false
         private set
-    @Volatile var returnToCurrentApp: Boolean = true
+    @Volatile var returnToCurrentApp: Boolean = false
         private set
-    @Volatile var doubleTapStatusBarLock: Boolean = true
+    @Volatile var doubleTapStatusBarLock: Boolean = false
         private set
     @Volatile var usbDefaultMode: Int = 0
         private set
@@ -67,12 +67,12 @@ internal object FeatureFlags {
     private fun read(prefs: SharedPreferences) {
         val oldUsb = keepUsbDebugging
         val oldUsbOn = keepUsbOn
-        keepUsbDebugging = prefs.getBoolean(KEY_KEEP_USB, true)
-        keepUsbOn = prefs.getBoolean(KEY_KEEP_USB_ON, true)
-        keepWirelessDebugging = prefs.getBoolean(KEY_KEEP_WIRELESS, true)
-        keepRecentCurrentApp = prefs.getBoolean(KEY_KEEP_RECENT, true)
-        returnToCurrentApp = prefs.getBoolean(KEY_RETURN_TO_CURRENT, true)
-        doubleTapStatusBarLock = prefs.getBoolean(KEY_DOUBLE_TAP_LOCK, true)
+        keepUsbDebugging = prefs.getBoolean(KEY_KEEP_USB, false)
+        keepUsbOn = prefs.getBoolean(KEY_KEEP_USB_ON, false)
+        keepWirelessDebugging = prefs.getBoolean(KEY_KEEP_WIRELESS, false)
+        keepRecentCurrentApp = prefs.getBoolean(KEY_KEEP_RECENT, false)
+        returnToCurrentApp = prefs.getBoolean(KEY_RETURN_TO_CURRENT, false)
+        doubleTapStatusBarLock = prefs.getBoolean(KEY_DOUBLE_TAP_LOCK, false)
         usbDefaultMode = prefs.getInt(KEY_USB_DEFAULT_MODE, 0)
         if (keepUsbDebugging != oldUsb || keepUsbOn != oldUsbOn) {
             usbFlagListener?.invoke()

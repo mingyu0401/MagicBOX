@@ -1,4 +1,4 @@
-package com.mingyu0401.magicbox.data
+﻿package com.mingyu0401.magicbox.data
 
 import android.content.Context
 import android.content.Intent
@@ -79,14 +79,14 @@ object ModulePrefs : XposedServiceHelper.OnServiceListener {
     fun preferences(context: Context): SharedPreferences =
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
-    fun keepAdbEnabled(context: Context): Boolean = preferences(context).getBoolean(KEY_KEEP_ADB, true)
+    fun keepAdbEnabled(context: Context): Boolean = preferences(context).getBoolean(KEY_KEEP_ADB, false)
 
     fun setKeepAdbEnabled(context: Context, enabled: Boolean) {
         preferences(context).edit().putBoolean(KEY_KEEP_ADB, enabled).apply()
         sync()
     }
 
-    fun keepAdbOn(context: Context): Boolean = preferences(context).getBoolean(KEY_KEEP_ADB_ON, true)
+    fun keepAdbOn(context: Context): Boolean = preferences(context).getBoolean(KEY_KEEP_ADB_ON, false)
 
     fun setKeepAdbOn(context: Context, enabled: Boolean) {
         preferences(context).edit().putBoolean(KEY_KEEP_ADB_ON, enabled).apply()
@@ -94,7 +94,7 @@ object ModulePrefs : XposedServiceHelper.OnServiceListener {
     }
 
     fun keepWirelessEnabled(context: Context): Boolean =
-        preferences(context).getBoolean(KEY_KEEP_WIRELESS, true)
+        preferences(context).getBoolean(KEY_KEEP_WIRELESS, false)
 
     fun setKeepWirelessEnabled(context: Context, enabled: Boolean) {
         preferences(context).edit().putBoolean(KEY_KEEP_WIRELESS, enabled).apply()
@@ -102,7 +102,7 @@ object ModulePrefs : XposedServiceHelper.OnServiceListener {
     }
 
     fun keepRecentCurrentApp(context: Context): Boolean =
-        preferences(context).getBoolean(KEY_KEEP_RECENT, true)
+        preferences(context).getBoolean(KEY_KEEP_RECENT, false)
 
     fun setKeepRecentCurrentApp(context: Context, enabled: Boolean) {
         preferences(context).edit().putBoolean(KEY_KEEP_RECENT, enabled).apply()
@@ -115,10 +115,10 @@ object ModulePrefs : XposedServiceHelper.OnServiceListener {
     }
 
     fun returnToCurrentAppEnabled(context: Context): Boolean =
-        preferences(context).getBoolean(KEY_RETURN_TO_CURRENT, true)
+        preferences(context).getBoolean(KEY_RETURN_TO_CURRENT, false)
 
     fun doubleTapLockEnabled(context: Context): Boolean =
-        preferences(context).getBoolean(KEY_DOUBLE_TAP_LOCK, true)
+        preferences(context).getBoolean(KEY_DOUBLE_TAP_LOCK, false)
 
     fun setDoubleTapLockEnabled(context: Context, enabled: Boolean) {
         preferences(context).edit().putBoolean(KEY_DOUBLE_TAP_LOCK, enabled).apply()
@@ -146,12 +146,12 @@ object ModulePrefs : XposedServiceHelper.OnServiceListener {
         val local = preferences(context)
         runCatching {
             target.edit()
-                .putBoolean(KEY_KEEP_ADB, local.getBoolean(KEY_KEEP_ADB, true))
-                .putBoolean(KEY_KEEP_ADB_ON, local.getBoolean(KEY_KEEP_ADB_ON, true))
-                .putBoolean(KEY_KEEP_WIRELESS, local.getBoolean(KEY_KEEP_WIRELESS, true))
-                .putBoolean(KEY_KEEP_RECENT, local.getBoolean(KEY_KEEP_RECENT, true))
-                .putBoolean(KEY_RETURN_TO_CURRENT, local.getBoolean(KEY_RETURN_TO_CURRENT, true))
-                .putBoolean(KEY_DOUBLE_TAP_LOCK, local.getBoolean(KEY_DOUBLE_TAP_LOCK, true))
+                .putBoolean(KEY_KEEP_ADB, local.getBoolean(KEY_KEEP_ADB, false))
+                .putBoolean(KEY_KEEP_ADB_ON, local.getBoolean(KEY_KEEP_ADB_ON, false))
+                .putBoolean(KEY_KEEP_WIRELESS, local.getBoolean(KEY_KEEP_WIRELESS, false))
+                .putBoolean(KEY_KEEP_RECENT, local.getBoolean(KEY_KEEP_RECENT, false))
+                .putBoolean(KEY_RETURN_TO_CURRENT, local.getBoolean(KEY_RETURN_TO_CURRENT, false))
+                .putBoolean(KEY_DOUBLE_TAP_LOCK, local.getBoolean(KEY_DOUBLE_TAP_LOCK, false))
                 .putInt(KEY_USB_DEFAULT_MODE, local.getInt(KEY_USB_DEFAULT_MODE, 0))
                 .commit()
             Log.i(TAG, "remote preferences published")

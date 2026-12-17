@@ -1,4 +1,4 @@
-package com.mingyu0401.magicbox.data
+﻿package com.mingyu0401.magicbox.data
 
 import android.content.Context
 import android.net.Uri
@@ -37,7 +37,7 @@ object ConfigBackup {
             if (key == ModulePrefs.KEY_USB_DEFAULT_MODE) {
                 values.put(key, JSONObject().put("type", "int").put("value", prefs.getInt(key, 0)))
             } else {
-                values.put(key, JSONObject().put("type", "boolean").put("value", prefs.getBoolean(key, true)))
+                values.put(key, JSONObject().put("type", "boolean").put("value", prefs.getBoolean(key, false)))
             }
         }
         return JSONObject()
